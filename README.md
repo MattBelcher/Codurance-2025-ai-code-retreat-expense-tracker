@@ -57,7 +57,7 @@ npm install
 npm test
 
 # Run with coverage
-npm test:coverage
+npm run test:coverage
 
 # Build the project
 npm run build
