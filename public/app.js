@@ -7,6 +7,11 @@ const expenseService = tracker.getExpenseService();
 const categoryService = tracker.getCategoryService();
 const reportService = tracker.getReportService();
 
+// Make services available globally for calendar and notifications
+window.expenseService = expenseService;
+window.categoryService = categoryService;
+window.reportService = reportService;
+
 // Global state
 let currentExpenses = [];
 let currentCategories = [];
@@ -32,23 +37,28 @@ function setupEventListeners() {
 }
 
 // Tab functionality
-function showTab(tabName) {
+function showTab(tabName, buttonElement) {
     // Hide all tab contents
     document.querySelectorAll('.tab-content').forEach(tab => {
         tab.classList.remove('active');
     });
-    
+
     // Remove active class from all tab buttons
     document.querySelectorAll('.tab-button').forEach(button => {
         button.classList.remove('active');
     });
-    
+
     // Show selected tab
-    document.getElementById(tabName).classList.add('active');
-    
-    // Add active class to clicked button
-    event.target.classList.add('active');
-    
+    const tabContent = document.getElementById(tabName);
+    if (tabContent) {
+        tabContent.classList.add('active');
+    }
+
+    // Add active class to the clicked button
+    if (buttonElement) {
+        buttonElement.classList.add('active');
+    }
+
     // Refresh data when switching tabs
     switch(tabName) {
         case 'expenses':
@@ -60,8 +70,16 @@ function showTab(tabName) {
         case 'reports':
             loadReports();
             break;
+        case 'calendar':
+            if (window.renderCalendar) {
+                window.renderCalendar();
+            }
+            break;
     }
 }
+
+// Make showTab available globally immediately
+window.showTab = showTab;
 
 // Load and display expenses
 function loadExpenses() {
@@ -166,6 +184,9 @@ function calculateCategorySpent(categoryName) {
         .reduce((sum, expense) => sum + expense.amount, 0);
 }
 
+// Make it available globally
+window.calculateCategorySpent = calculateCategorySpent;
+
 // Populate category dropdowns
 function populateCategoryDropdowns() {
     const categorySelect = document.getElementById('category');
@@ -204,6 +225,11 @@ function handleAddExpense(event) {
         event.target.reset();
         document.getElementById('date').valueAsDate = new Date(); // Reset to today
         loadExpenses(); // Refresh the expense list
+
+        // Check budget alerts after adding expense
+        if (window.checkBudgetAlerts) {
+            setTimeout(() => window.checkBudgetAlerts(), 500);
+        }
     } catch (error) {
         console.error('Error adding expense:', error);
         showError(`Failed to add expense: ${error.message}`);
@@ -353,17 +379,22 @@ function escapeHtml(text) {
 }
 
 function showSuccess(message) {
-    // Simple alert for now - could be replaced with toast notifications
-    alert(`✅ ${message}`);
+    if (window.notifications) {
+        window.notifications.success(message);
+    } else {
+        alert(`✅ ${message}`);
+    }
 }
 
 function showError(message) {
-    // Simple alert for now - could be replaced with toast notifications
-    alert(`❌ ${message}`);
+    if (window.notifications) {
+        window.notifications.error(message);
+    } else {
+        alert(`❌ ${message}`);
+    }
 }
 
 // Make functions available globally for onclick handlers
-window.showTab = showTab;
 window.filterExpenses = filterExpenses;
 window.clearFilters = clearFilters;
 window.deleteExpense = deleteExpense;
